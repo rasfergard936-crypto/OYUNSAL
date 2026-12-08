@@ -1,0 +1,584 @@
+:root {
+  --bg-void: #0f0f1a;
+  --bg-surface: #171728;
+  --bg-surface-hover: #212138;
+  --border-hairline: rgba(245, 247, 255, 0.14);
+  --text-primary: #f5f7ff;
+  --text-secondary: #a4abcc;
+  --text-muted: #767ea3;
+  --accent-cyan: #00e5ff;
+  --accent-yellow: #ffd600;
+  --accent-magenta: #ff2e93;
+  --accent-purple: #9d4edd;
+  --font-display: 'Avenir Next', 'Segoe UI', 'SF Pro Display', system-ui, -apple-system, sans-serif;
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-void);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* ==========================================================================
+   Active Play HUD
+   ========================================================================== */
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(22px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms var(--ease-settle);
+  z-index: 10;
+}
+
+.hud-layer[hidden] {
+  display: none;
+}
+
+body[data-phase='READY'] .hud-layer,
+body[data-phase='PLAYING'] .hud-layer,
+body[data-phase='PAUSED'] .hud-layer {
+  opacity: 1;
+  visibility: visible;
+}
+
+.hud-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.hud-score-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-star-icon {
+  flex-shrink: 0;
+}
+
+.hud-score-value {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  text-shadow: 0 3px 10px rgba(15, 15, 26, 0.9);
+}
+
+.hud-right-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-best-inline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-right: 6px;
+}
+
+.hud-kicker {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  line-height: 1.1;
+}
+
+.hud-best-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  line-height: 1.2;
+}
+
+.hud-icon-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background-color: rgba(23, 23, 40, 0.92);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform 140ms var(--ease-settle), background-color 140ms var(--ease-settle),
+    border-color 140ms var(--ease-settle);
+}
+
+.hud-icon-btn:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: rgba(245, 247, 255, 0.28);
+}
+
+.hud-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.hud-icon-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+.hud-icon-btn .icon-sound-off {
+  display: none;
+}
+
+.hud-icon-btn[aria-pressed='true'] .icon-sound-on {
+  display: none;
+}
+
+.hud-icon-btn[aria-pressed='true'] .icon-sound-off {
+  display: block;
+  color: var(--accent-magenta);
+}
+
+.ready-prompt {
+  align-self: center;
+  text-align: center;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: var(--text-secondary);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 180ms var(--ease-settle), transform 180ms var(--ease-settle);
+  text-shadow: 0 2px 8px rgba(15, 15, 26, 0.95);
+}
+
+body[data-phase='READY'] .ready-prompt {
+  opacity: 0.92;
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   Overlay Screens (Menu, Pause, Game Over)
+   ========================================================================== */
+.overlay-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  z-index: 20;
+}
+
+.overlay-screen[hidden] {
+  display: none;
+}
+
+/* Menu Screen — leaves center stage unobstructed for live rotating showcase */
+.screen-menu {
+  pointer-events: none;
+}
+
+.menu-top-utility {
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.pwa-install-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background-color: rgba(23, 23, 40, 0.92);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-settle), background-color 140ms var(--ease-settle),
+    border-color 140ms var(--ease-settle);
+}
+
+.pwa-install-btn[hidden] {
+  display: none;
+}
+
+.pwa-install-btn:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: rgba(0, 229, 255, 0.45);
+}
+
+.pwa-install-btn:active {
+  transform: scale(0.96);
+}
+
+.pwa-install-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+.menu-hero {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(4px, 2vh, 20px);
+}
+
+.title-emblem {
+  width: min(370px, 86vw);
+  height: auto;
+  overflow: visible;
+}
+
+.menu-stage-spacer {
+  flex: 1 1 auto;
+  min-height: clamp(140px, 28vh, 280px);
+}
+
+.menu-actions {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: clamp(12px, 2.5vh, 24px);
+}
+
+.menu-best-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.9375rem;
+  color: var(--text-secondary);
+}
+
+.menu-best-label {
+  font-weight: 500;
+}
+
+.menu-best-sep {
+  color: var(--text-muted);
+}
+
+.menu-best-num {
+  font-size: 1.125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-yellow);
+}
+
+.control-hint {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: center;
+  letter-spacing: 0.015em;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   Modals (Pause / Game Over) — No backdrop-filter over Canvas
+   ========================================================================== */
+.screen-modal {
+  justify-content: center;
+  background-color: rgba(10, 10, 20, 0.78);
+}
+
+.modal-card {
+  width: min(360px, 92vw);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 20px;
+  padding: 28px 24px 24px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  animation: modal-enter 180ms var(--ease-settle);
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-title {
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.new-best-note {
+  margin-top: -14px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-yellow);
+}
+
+.modal-stats {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 14px 8px;
+  border-top: 1px solid rgba(245, 247, 255, 0.08);
+  border-bottom: 1px solid rgba(245, 247, 255, 0.08);
+}
+
+.stat-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 72px;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.stat-value-accent {
+  color: var(--accent-cyan);
+}
+
+.stat-divider {
+  width: 1px;
+  height: 36px;
+  background-color: rgba(245, 247, 255, 0.1);
+}
+
+.modal-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+.btn-primary,
+.btn-secondary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 28px;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 140ms var(--ease-settle), background-color 140ms var(--ease-settle),
+    border-color 140ms var(--ease-settle), color 140ms var(--ease-settle);
+}
+
+.btn-primary {
+  background-color: var(--accent-cyan);
+  color: #09101a;
+  box-shadow: 0 8px 24px rgba(0, 229, 255, 0.28);
+}
+
+.btn-play {
+  min-width: 196px;
+  min-height: 54px;
+  font-size: 1.125rem;
+  border-radius: 14px;
+}
+
+.btn-primary:hover {
+  background-color: #38eeff;
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.btn-secondary {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border-hairline);
+}
+
+.btn-secondary:hover {
+  background-color: #2b2b47;
+  border-color: rgba(245, 247, 255, 0.25);
+}
+
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover {
+  background-color: rgba(245, 247, 255, 0.06);
+  color: var(--text-primary);
+}
+
+.btn-ghost:active {
+  transform: scale(0.98);
+}
+
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-ghost:focus-visible {
+  outline: 2px solid var(--accent-yellow);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ready-prompt,
+  .modal-card {
+    animation: none;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .hud-icon-btn,
+  .hud-layer {
+    transition: none;
+  }
+}
+
+.ios-steps {
+  width: 100%;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ios-steps strong {
+  color: var(--text-primary);
+}
+
+.offline-notice {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 30;
+  pointer-events: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background-color: rgba(23, 23, 40, 0.94);
+  border: 1px solid rgba(255, 214, 0, 0.35);
+  color: var(--accent-yellow);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.offline-notice[hidden] {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .hud-top-bar {
+    gap: 8px;
+  }
+  .hud-best-inline {
+    margin-right: 2px;
+  }
+  .control-hint {
+    font-size: 0.75rem;
+  }
+}

@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Color Switch</title>
+    <meta name="description" content="120Hz sabit zaman adımlı, swept CCD çarpışma motorlu ve Web Audio sentezleyicili modern Color Switch arcade oyunu." />
+    <meta property="og:title" content="Color Switch" />
+    <meta property="og:description" content="120Hz sabit zaman adımlı, swept CCD çarpışma motorlu ve Web Audio sentezleyicili modern Color Switch arcade oyunu." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0F0F1A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ColorSwitch" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body data-state="title" data-phase="MENU">
+    <main class="game-shell" id="game-shell">
+      <canvas
+        id="game-canvas"
+        data-testid="game-canvas"
+        aria-label="Color Switch oyun alanı"
+      ></canvas>
+
+      <!-- Active Play HUD (low-occlusion, pointer-events: none wrapper) -->
+      <div class="hud-layer" id="hud-layer" aria-live="polite">
+        <div class="hud-top-bar">
+          <div class="hud-score-cluster" id="hud-score-cluster" aria-label="Skor">
+            <svg class="hud-star-icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+              <path
+                d="M12 2.4l2.75 5.58 6.16.9-4.46 4.35 1.05 6.13L12 16.46l-5.5 2.9 1.05-6.13L3.09 8.88l6.16-.9L12 2.4z"
+                fill="#FFD600"
+                stroke="#0F0F1A"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M12 5.2l1.65 3.35 3.7.54-2.68 2.61.63 3.68L12 13.64l-3.3 1.74.63-3.68-2.68-2.61 3.7-.54L12 5.2z"
+                fill="#FFF4B8"
+                opacity="0.55"
+              />
+            </svg>
+            <span class="hud-score-value" id="hud-score" data-testid="hud-score">0</span>
+          </div>
+
+          <div class="hud-right-cluster">
+            <div class="hud-best-inline" id="hud-best-inline">
+              <span class="hud-kicker">REKOR</span>
+              <span class="hud-best-value" id="hud-best">0</span>
+            </div>
+
+            <button
+              type="button"
+              class="hud-icon-btn"
+              id="btn-mute"
+              tabindex="-1"
+              aria-label="Sesi kapat"
+              aria-pressed="false"
+              title="Ses (M)"
+            >
+              <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M4.5 9.2h4l5-4.2v14l-5-4.2h-4z" fill="currentColor" />
+                <path d="M16.5 8.8a4.5 4.5 0 0 1 0 6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M19 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M4.5 9.2h4l5-4.2v14l-5-4.2h-4z" fill="currentColor" />
+                <path d="M16.5 9.2l4.8 4.8M21.3 9.2l-4.8 4.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="hud-icon-btn"
+              id="btn-pause"
+              tabindex="-1"
+              aria-label="Oyunu duraklat"
+              title="Duraklat (P / Esc)"
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+                <rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="ready-prompt" id="ready-prompt" aria-hidden="true">
+          Zıplamak için tıkla, dokun veya Space tuşuna bas
+        </div>
+      </div>
+
+      <!-- MENU / Title Screen Overlay -->
+      <section class="overlay-screen screen-menu" id="screen-menu" aria-label="Ana Menü">
+        <div class="menu-top-utility">
+          <button
+            type="button"
+            class="pwa-install-btn"
+            id="btn-pwa-install"
+            hidden
+            aria-label="Uygulamayı cihaza kur"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                d="M12 4v10m0 0l-4-4m4 4l4-4M5 17v1.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V17"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Uygulamayı Kur</span>
+          </button>
+
+          <button
+            type="button"
+            class="hud-icon-btn"
+            id="btn-menu-mute"
+            aria-label="Sesi kapat"
+            aria-pressed="false"
+            title="Ses (M)"
+          >
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M4.5 9.2h4l5-4.2v14l-5-4.2h-4z" fill="currentColor" />
+              <path d="M16.5 8.8a4.5 4.5 0 0 1 0 6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <path d="M19 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M4.5 9.2h4l5-4.2v14l-5-4.2h-4z" fill="currentColor" />
+              <path d="M16.5 9.2l4.8 4.8M21.3 9.2l-4.8 4.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="menu-hero">
+          <h1 class="sr-only">Color Switch</h1>
+          <!-- Bespoke Inline SVG Title Lockup -->
+          <svg
+            class="title-emblem"
+            viewBox="0 0 420 132"
+            width="420"
+            height="132"
+            role="img"
+            aria-label="Color Switch"
+          >
+            <!-- Row 1: C [O-ring] L [O-ring] R -->
+            <!-- C -->
+            <path
+              d="M84 22 A24 24 0 1 0 84 62"
+              fill="none"
+              stroke="#F5F7FF"
+              stroke-width="10"
+              stroke-linecap="round"
+            />
+            <!-- O #1 (4-color segmented ring) -->
+            <g transform="translate(132, 42)">
+              <path d="M 0 -22 A 22 22 0 0 1 22 0" fill="none" stroke="#00E5FF" stroke-width="9.5" />
+              <path d="M 22 0 A 22 22 0 0 1 0 22" fill="none" stroke="#FFD600" stroke-width="9.5" />
+              <path d="M 0 22 A 22 22 0 0 1 -22 0" fill="none" stroke="#FF2E93" stroke-width="9.5" />
+              <path d="M -22 0 A 22 22 0 0 1 0 -22" fill="none" stroke="#9D4EDD" stroke-width="9.5" />
+            </g>
+            <!-- L -->
+            <path
+              d="M178 18 V64 H206"
+              fill="none"
+              stroke="#F5F7FF"
+              stroke-width="10"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <!-- O #2 (4-color segmented ring, shifted phase) -->
+            <g transform="translate(248, 42)">
+              <path d="M 0 -22 A 22 22 0 0 1 22 0" fill="none" stroke="#FF2E93" stroke-width="9.5" />
+              <path d="M 22 0 A 22 22 0 0 1 0 22" fill="none" stroke="#9D4EDD" stroke-width="9.5" />
+              <path d="M 0 22 A 22 22 0 0 1 -22 0" fill="none" stroke="#00E5FF" stroke-width="9.5" />
+              <path d="M -22 0 A 22 22 0 0 1 0 -22" fill="none" stroke="#FFD600" stroke-width="9.5" />
+            </g>
+            <!-- R -->
+            <path
+              d="M294 64 V18 H317 A13 13 0 0 1 317 44 H294 M314 44 L331 64"
+              fill="none"
+              stroke="#F5F7FF"
+              stroke-width="10"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+
+            <!-- Row 2: SWITCH -->
+            <text
+              x="210"
+              y="114"
+              text-anchor="middle"
+              fill="#D8DDF2"
+              font-family="'Avenir Next', 'Segoe UI', system-ui, sans-serif"
+              font-size="33"
+              font-weight="800"
+              letter-spacing="14"
+            >
+              SWITCH
+            </text>
+          </svg>
+        </div>
+
+        <div class="menu-stage-spacer" aria-hidden="true"></div>
+
+        <div class="menu-actions">
+          <button
+            type="button"
+            class="btn-primary btn-play"
+            id="btn-play"
+            data-start="true"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M7.5 5.2L19 12L7.5 18.8V5.2Z" fill="currentColor" />
+            </svg>
+            <span>Oyna</span>
+          </button>
+
+          <div class="menu-best-row" aria-label="En yüksek skor">
+            <span class="menu-best-label">En İyi Skor</span>
+            <span class="menu-best-sep" aria-hidden="true">·</span>
+            <span class="menu-best-num" id="menu-best" data-testid="menu-best">0</span>
+          </div>
+        </div>
+
+        <p class="control-hint">
+          Space / Yukarı Ok / Tıkla Zıpla · P / Esc Duraklat · M Ses
+        </p>
+      </section>
+
+      <!-- PAUSED Modal Overlay -->
+      <section class="overlay-screen screen-modal" id="screen-paused" aria-label="Oyun Duraklatıldı" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <h2 class="modal-title" id="pause-title">Duraklatıldı</h2>
+
+          <div class="modal-stats">
+            <div class="stat-block">
+              <span class="stat-label">Skor</span>
+              <span class="stat-value" id="pause-score">0</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-block">
+              <span class="stat-label">En İyi</span>
+              <span class="stat-value" id="pause-best">0</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-primary" id="btn-resume">Devam Et</button>
+            <button type="button" class="btn-secondary" id="btn-pause-restart">Yeniden Başla</button>
+            <button type="button" class="btn-ghost" id="btn-pause-menu">Ana Menü</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER Modal Overlay -->
+      <section class="overlay-screen screen-modal" id="screen-gameover" aria-label="Oyun Bitti" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+          <h2 class="modal-title" id="gameover-title">Oyun Bitti</h2>
+          <p class="new-best-note" id="gameover-new-best" hidden>Yeni En İyi Skor</p>
+
+          <div class="modal-stats">
+            <div class="stat-block">
+              <span class="stat-label">Skor</span>
+              <span class="stat-value stat-value-accent" id="gameover-score" data-testid="gameover-score">0</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-block">
+              <span class="stat-label">En İyi</span>
+              <span class="stat-value" id="gameover-best" data-testid="gameover-best">0</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-block">
+              <span class="stat-label">Aşama</span>
+              <span class="stat-value" id="gameover-tier">1</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-primary" id="btn-retry" data-start="true">Tekrar Oyna</button>
+            <button type="button" class="btn-ghost" id="btn-gameover-menu">Ana Menü</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- iOS Safari Guided Install Modal -->
+      <section class="overlay-screen screen-modal" id="screen-ios-install" aria-label="iOS Kurulum Rehberi" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
+          <h2 class="modal-title" id="ios-install-title">Ana Ekrana Ekle</h2>
+          <ol class="ios-steps">
+            <li>Safari araç çubuğundaki <strong>Paylaş</strong> simgesine dokunun.</li>
+            <li>Aşağı kaydırıp <strong>Ana Ekrana Ekle</strong> seçeneğine dokunun.</li>
+          </ol>
+          <div class="modal-actions">
+            <button type="button" class="btn-primary" id="btn-ios-install-close">Anladım</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Non-intrusive Offline Connectivity Notice -->
+      <div class="offline-notice" id="offline-notice" role="status" aria-live="polite" hidden>
+        Çevrimdışı Mod · Önbellekten oynanıyor
+      </div>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

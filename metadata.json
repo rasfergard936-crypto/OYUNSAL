@@ -1,0 +1,6 @@
+{
+  "name": "Color Switch",
+  "description": "120Hz sabit zaman adımlı, swept CCD çarpışma motorlu ve Web Audio sentezleyicili modern Color Switch arcade oyunu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
